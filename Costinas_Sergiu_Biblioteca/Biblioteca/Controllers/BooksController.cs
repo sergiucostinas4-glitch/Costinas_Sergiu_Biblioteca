@@ -156,7 +156,9 @@ public class BooksController(LibraryContext context, ILogger<BooksController> lo
         book.Title = vm.Title;
         book.Year = vm.Year;
         book.Price = vm.Price;
-        book.Description = vm.Description;
+        // Dacă cererea omite Description, păstrăm valoarea din DB; un câmp trimis gol o poate șterge intenționat.
+        if (Request.HasFormContentType && Request.Form.ContainsKey(nameof(vm.Description)))
+            book.Description = vm.Description;
         book.AuthorID = vm.AuthorID;
         book.GenreID = vm.GenreID;
         await context.SaveChangesAsync(); return RedirectToAction(nameof(Index));
