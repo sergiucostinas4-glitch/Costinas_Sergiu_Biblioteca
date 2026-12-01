@@ -11,6 +11,7 @@
     <hr />
     <dl class="row">
         <dt class="col-sm-2">Nume complet</dt><dd class="col-sm-10">@Model.FullName</dd>
+        <dt class="col-sm-2">Număr de cărți</dt><dd class="col-sm-10">@ViewBag.BookCount</dd>
         <dt class="col-sm-2">Total comenzi</dt><dd class="col-sm-10">@ViewBag.TotalOrders</dd>
         <dt class="col-sm-2">Preț mediu (B1)</dt><dd class="col-sm-10">@(((decimal)ViewBag.AveragePrice).ToString("0.00"))</dd>
     </dl>

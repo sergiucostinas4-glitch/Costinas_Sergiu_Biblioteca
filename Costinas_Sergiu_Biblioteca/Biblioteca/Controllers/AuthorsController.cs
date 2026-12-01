@@ -19,6 +19,7 @@ public class AuthorsController(LibraryContext context) : Controller
             .Select(b => new { b.Title, Genre = b.Genre == null ? "" : b.Genre.Name, b.Price, Orders = b.Orders.Count })
             .OrderBy(b => b.Title).ToListAsync();
         ViewBag.Books = books;
+        ViewBag.BookCount = await context.Book.CountAsync(b => b.AuthorID == id);
         ViewBag.TotalOrders = books.Sum(b => b.Orders);
         ViewBag.AveragePrice = await context.Book.Where(b => b.AuthorID == id).Select(b => (decimal?)b.Price).AverageAsync() ?? 0m; // B1
         return View(author);
