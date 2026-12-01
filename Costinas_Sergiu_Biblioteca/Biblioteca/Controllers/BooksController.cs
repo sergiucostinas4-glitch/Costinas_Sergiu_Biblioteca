@@ -126,19 +126,39 @@ public class BooksController(LibraryContext context, ILogger<BooksController> lo
     {
         if (id == null) return NotFound();
         var book = await context.Book.FindAsync(id); if (book == null) return NotFound();
-        await PopulateLists(book.AuthorID, book.GenreID); return View(book);
+        await PopulateLists(book.AuthorID, book.GenreID);
+        return View(new BookEditViewModel
+        {
+            ID = book.ID,
+            Title = book.Title,
+            Year = book.Year,
+            Price = book.Price,
+            Description = book.Description,
+            AuthorID = book.AuthorID,
+            GenreID = book.GenreID
+        });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id)
+    public async Task<IActionResult> Edit(int id, BookEditViewModel vm)
     {
-        var book = await context.Book.FindAsync(id); if (book == null) return NotFound();
-        if (!await TryUpdateModelAsync(book, "", b => b.Title, b => b.Year, b => b.Price,
-                b => b.Description, b => b.AuthorID, b => b.GenreID))
+        if (id != vm.ID) return NotFound();
+        if (!ModelState.IsValid)
         {
-            await PopulateLists(book.AuthorID, book.GenreID);
-            return View(book);
+            await PopulateLists(vm.AuthorID, vm.GenreID);
+            return View(vm);
         }
+
+        var book = await context.Book.FindAsync(id);
+        if (book == null) return NotFound();
+
+        // Mapăm explicit proprietățile permise. IsFeatured nu face parte din ViewModel.
+        book.Title = vm.Title;
+        book.Year = vm.Year;
+        book.Price = vm.Price;
+        book.Description = vm.Description;
+        book.AuthorID = vm.AuthorID;
+        book.GenreID = vm.GenreID;
         await context.SaveChangesAsync(); return RedirectToAction(nameof(Index));
     }
 
