@@ -9,7 +9,7 @@ namespace Biblioteca.Controllers;
 
 public class BooksController(LibraryContext context, ILogger<BooksController> logger) : Controller
 {
-    private const int PageSize = 10; // valoarea A3 se aplică în commitul de paginare
+    private const int PageSize = 8; // A3: 8 cărți pe pagină
 
     public async Task<IActionResult> Index(string? sortOrder, string? currentFilter, string? searchString,
         int? pageNumber, int? genreId, int? publisherId, int? authorId, int? yearFrom, int? yearTo,
