@@ -1,6 +1,7 @@
 @model PaginatedList<BookListItem>
 @{ ViewData["Title"] = "Catalog"; }
 <h1>Catalog</h1><p><a asp-action="Create">Carte nouă</a></p>
+<p>Varianta A3: filtrează după preț minim și maxim.</p>
 <form asp-action="Index" method="get" class="row g-2 mb-3">
 <div class="col-auto"><input name="searchString" value="@ViewData["CurrentFilter"]" class="form-control" placeholder="Caută titlul" /></div>
 <div class="col-auto"><input name="priceMin" value="@ViewData["PriceMin"]" type="number" step="0.01" class="form-control" placeholder="Preț minim" /></div>
