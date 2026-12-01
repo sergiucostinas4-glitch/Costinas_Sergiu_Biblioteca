@@ -1,53 +1,16 @@
-@model IEnumerable<Biblioteca.Models.Book>
-
-@{
-    ViewData["Title"] = "Index";
-}
-
-<h1>Index</h1>
-
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.Title)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Author)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Price)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Genre)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.Title)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Author)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Price)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Genre.ID)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.ID">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.ID">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.ID">Delete</a>
-            </td>
-        </tr>
-}
-    </tbody>
-</table>
+@model PaginatedList<BookListItem>
+@{ ViewData["Title"] = "Catalog"; }
+<h1>Catalog</h1><p><a asp-action="Create">Carte nouă</a></p>
+<form asp-action="Index" method="get" class="row g-2 mb-3">
+<div class="col-auto"><input name="searchString" value="@ViewData["CurrentFilter"]" class="form-control" placeholder="Caută titlul" /></div>
+<div class="col-auto"><input name="priceMin" value="@ViewData["PriceMin"]" type="number" step="0.01" class="form-control" placeholder="Preț minim" /></div>
+<div class="col-auto"><input name="priceMax" value="@ViewData["PriceMax"]" type="number" step="0.01" class="form-control" placeholder="Preț maxim" /></div>
+<div class="col-auto"><button class="btn btn-primary">Aplică</button> <a asp-action="Index">Resetează</a></div></form>
+<table class="table"><thead><tr>
+<th><a asp-action="Index" asp-route-sortOrder="@ViewData["TitleSortParm"]" asp-route-currentFilter="@ViewData["CurrentFilter"]" asp-route-priceMin="@ViewData["PriceMin"]" asp-route-priceMax="@ViewData["PriceMax"]">Titlu</a></th>
+<th><a asp-action="Index" asp-route-sortOrder="@ViewData["AuthorSortParm"]" asp-route-currentFilter="@ViewData["CurrentFilter"]" asp-route-priceMin="@ViewData["PriceMin"]" asp-route-priceMax="@ViewData["PriceMax"]">Autor</a></th><th>Gen</th>
+<th><a asp-action="Index" asp-route-sortOrder="@ViewData["PriceSortParm"]" asp-route-currentFilter="@ViewData["CurrentFilter"]" asp-route-priceMin="@ViewData["PriceMin"]" asp-route-priceMax="@ViewData["PriceMax"]">Preț</a></th><th>Comenzi</th><th></th></tr></thead>
+<tbody>@foreach (var item in Model) { <tr><td>@item.Title</td><td>@item.Author</td><td>@item.Genre</td><td>@item.Price.ToString("0.00")</td><td>@item.Orders</td><td><a asp-action="Edit" asp-route-id="@item.ID">Edit</a> | <a asp-action="Details" asp-route-id="@item.ID">Details</a> | <a asp-action="Delete" asp-route-id="@item.ID">Delete</a></td></tr> }</tbody></table>
+@{ var prevDisabled = Model.HasPreviousPage ? "" : "disabled"; var nextDisabled = Model.HasNextPage ? "" : "disabled"; }
+<a asp-action="Index" asp-route-sortOrder="@ViewData["CurrentSort"]" asp-route-pageNumber="@(Model.PageIndex-1)" asp-route-currentFilter="@ViewData["CurrentFilter"]" asp-route-priceMin="@ViewData["PriceMin"]" asp-route-priceMax="@ViewData["PriceMax"]" class="btn btn-outline-primary @prevDisabled">Înapoi</a>
+<a asp-action="Index" asp-route-sortOrder="@ViewData["CurrentSort"]" asp-route-pageNumber="@(Model.PageIndex+1)" asp-route-currentFilter="@ViewData["CurrentFilter"]" asp-route-priceMin="@ViewData["PriceMin"]" asp-route-priceMax="@ViewData["PriceMax"]" class="btn btn-outline-primary @nextDisabled">Înainte</a> <span>Pagina @Model.PageIndex din @Model.TotalPages</span>

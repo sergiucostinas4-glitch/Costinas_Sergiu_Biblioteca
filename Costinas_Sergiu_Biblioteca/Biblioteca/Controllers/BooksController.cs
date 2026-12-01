@@ -1,54 +1,164 @@
+using System.Diagnostics;
 using Biblioteca.Data;
 using Biblioteca.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+
 namespace Biblioteca.Controllers;
-public class BooksController(LibraryContext context) : Controller
+
+public class BooksController(LibraryContext context, ILogger<BooksController> logger) : Controller
 {
-    private readonly LibraryContext _context = context;
-    public async Task<IActionResult> Index() => View(await _context.Book.Include(b => b.Genre).ToListAsync());
+    private const int PageSize = 10; // valoarea A3 se aplică în commitul de paginare
+
+    public async Task<IActionResult> Index(string? sortOrder, string? currentFilter, string? searchString,
+        int? pageNumber, int? genreId, int? publisherId, int? authorId, int? yearFrom, int? yearTo,
+        decimal? priceMin, decimal? priceMax)
+    {
+        ViewData["CurrentSort"] = sortOrder;
+        ViewData["TitleSortParm"] = sortOrder == "title" ? "title_desc" : "title";
+        ViewData["PriceSortParm"] = sortOrder == "price" ? "price_desc" : "price";
+        ViewData["AuthorSortParm"] = sortOrder == "author" ? "author_desc" : "author";
+        if (searchString != null) pageNumber = 1; else searchString = currentFilter;
+        ViewData["CurrentFilter"] = searchString;
+
+        IQueryable<Book> books = context.Book.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(searchString)) books = books.Where(b => b.Title.Contains(searchString));
+        if (genreId.HasValue) books = books.Where(b => b.GenreID == genreId);
+        if (publisherId.HasValue) books = books.Where(b => b.Publishers.Any(p => p.ID == publisherId));
+        if (authorId.HasValue) books = books.Where(b => b.AuthorID == authorId);
+        if (yearFrom.HasValue) books = books.Where(b => b.Year >= yearFrom);
+        if (yearTo.HasValue) books = books.Where(b => b.Year <= yearTo);
+        if (priceMin.HasValue) books = books.Where(b => b.Price >= priceMin);
+        if (priceMax.HasValue) books = books.Where(b => b.Price <= priceMax);
+
+        books = sortOrder switch
+        {
+            "title" => books.OrderBy(b => b.Title),
+            "title_desc" => books.OrderByDescending(b => b.Title),
+            "price" => books.OrderBy(b => b.Price),
+            "price_desc" => books.OrderByDescending(b => b.Price),
+            "author" => books.OrderBy(b => b.Author!.LastName).ThenBy(b => b.Author!.FirstName),
+            "author_desc" => books.OrderByDescending(b => b.Author!.LastName).ThenByDescending(b => b.Author!.FirstName),
+            "year" => books.OrderBy(b => b.Year),
+            "year_desc" => books.OrderByDescending(b => b.Year),
+            "orders" => books.OrderBy(b => b.Orders.Count),
+            "orders_desc" => books.OrderByDescending(b => b.Orders.Count),
+            "price_default" => books.OrderByDescending(b => b.Price),
+            "orders_default" => books.OrderByDescending(b => b.Orders.Count),
+            "title_default" => books.OrderByDescending(b => b.Title),
+            _ => books.OrderByDescending(b => b.Price) // B1: preț descrescător
+        };
+
+        ViewData["Genres"] = new SelectList(await context.Genre.AsNoTracking().OrderBy(g => g.Name).ToListAsync(), "ID", "Name", genreId);
+        ViewData["Publishers"] = new SelectList(await context.Publisher.AsNoTracking().OrderBy(p => p.Name).ToListAsync(), "ID", "Name", publisherId);
+        ViewData["Authors"] = new SelectList(await context.Author.AsNoTracking().OrderBy(a => a.LastName).ThenBy(a => a.FirstName).ToListAsync(), "ID", "FullName", authorId);
+        var rows = books.Select(b => new BookListItem(b.ID, b.Title,
+            b.Author == null ? "" : b.Author.FirstName + " " + b.Author.LastName,
+            b.Genre == null ? "" : b.Genre.Name, b.Price, b.Orders.Count));
+        ViewData["GenreId"] = genreId; ViewData["PublisherId"] = publisherId; ViewData["AuthorId"] = authorId;
+        ViewData["YearFrom"] = yearFrom; ViewData["YearTo"] = yearTo; ViewData["PriceMin"] = priceMin; ViewData["PriceMax"] = priceMax;
+        return View(await PaginatedList<BookListItem>.CreateAsync(rows, Math.Max(1, pageNumber ?? 1), PageSize));
+    }
+
+    // Utilizat pentru tabelul experimental A/B/C/D din fișa de laborator.
+    public async Task<IActionResult> QueryComparison()
+    {
+        var results = new List<object>();
+        for (var run = 1; run <= 2; run++)
+        {
+            foreach (var variant in new[] { "A", "B", "C", "D" })
+            {
+                context.ChangeTracker.Clear();
+                var watch = Stopwatch.StartNew();
+                int count;
+                if (variant == "A")
+                {
+                    var list = await context.Book.AsNoTracking().ToListAsync();
+                    foreach (var b in list) { _ = b.Author?.FullName; _ = b.Orders.Count; }
+                    count = list.Count;
+                }
+                else if (variant == "B")
+                {
+                    var list = await context.Book.AsNoTracking().Include(b => b.Author).Include(b => b.Orders).ToListAsync();
+                    count = list.Count;
+                }
+                else if (variant == "C")
+                {
+                    var list = await context.Book.AsNoTracking().ToListAsync();
+                    foreach (var b in list) { await context.Entry(b).Reference(x => x.Author).LoadAsync(); await context.Entry(b).Collection(x => x.Orders).LoadAsync(); }
+                    count = list.Count;
+                }
+                else
+                {
+                    var list = await context.Book.AsNoTracking().Select(b => new BookRow(b.Title,
+                        b.Author == null ? "" : b.Author.FirstName + " " + b.Author.LastName, b.Orders.Count)).ToListAsync();
+                    count = list.Count;
+                }
+                watch.Stop(); logger.LogInformation("QueryComparison run {Run}, variant {Variant}: {ElapsedMs} ms, books {Count}", run, variant, watch.ElapsedMilliseconds, count);
+                results.Add(new { Run = run, Variant = variant, ElapsedMs = watch.ElapsedMilliseconds, Books = count });
+            }
+        }
+        return Json(results);
+    }
+
     public async Task<IActionResult> Details(int? id)
     {
-        if (id is null) return NotFound();
-        var book = await _context.Book.Include(b => b.Genre).FirstOrDefaultAsync(m => m.ID == id);
-        return book is null ? NotFound() : View(book);
+        if (id == null) return NotFound();
+        var book = await context.Book.Include(b => b.Author).Include(b => b.Genre)
+            .Include(b => b.Orders).ThenInclude(o => o.Customer).AsNoTracking().FirstOrDefaultAsync(b => b.ID == id);
+        return book == null ? NotFound() : View(book);
     }
-    public IActionResult Create() { ViewData["GenreID"] = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(_context.Genre, "ID", "Name"); return View(); }
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("ID,Title,Author,Price,GenreID")] Book book)
+
+    public async Task<IActionResult> Create()
     {
-        if (ModelState.IsValid) { _context.Add(book); await _context.SaveChangesAsync(); return RedirectToAction(nameof(Index)); }
-        ViewData["GenreID"] = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(_context.Genre, "ID", "Name", book.GenreID); return View(book);
+        await PopulateLists(); return View();
     }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create([Bind("Title,Year,Price,Description,AuthorID,GenreID")] Book book)
+    {
+        if (ModelState.IsValid) { context.Add(book); await context.SaveChangesAsync(); return RedirectToAction(nameof(Index)); }
+        await PopulateLists(book.AuthorID, book.GenreID); return View(book);
+    }
+
     public async Task<IActionResult> Edit(int? id)
     {
-        if (id is null) return NotFound();
-        var book = await _context.Book.FindAsync(id);
-        if (book is null) return NotFound();
-        ViewData["GenreID"] = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(_context.Genre, "ID", "Name", book.GenreID); return View(book);
+        if (id == null) return NotFound();
+        var book = await context.Book.FindAsync(id); if (book == null) return NotFound();
+        await PopulateLists(book.AuthorID, book.GenreID); return View(book);
     }
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, [Bind("ID,Title,Author,Price,GenreID")] Book book)
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id)
     {
-        if (id != book.ID) return NotFound();
-        if (ModelState.IsValid) { try { _context.Update(book); await _context.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { if (!_context.Book.Any(e => e.ID == book.ID)) return NotFound(); else throw; } return RedirectToAction(nameof(Index)); }
-        ViewData["GenreID"] = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(_context.Genre, "ID", "Name", book.GenreID); return View(book);
+        var book = await context.Book.FindAsync(id); if (book == null) return NotFound();
+        if (!await TryUpdateModelAsync(book, "", b => b.Title, b => b.Year, b => b.Price,
+                b => b.Description, b => b.AuthorID, b => b.GenreID))
+        {
+            await PopulateLists(book.AuthorID, book.GenreID);
+            return View(book);
+        }
+        await context.SaveChangesAsync(); return RedirectToAction(nameof(Index));
     }
+
     public async Task<IActionResult> Delete(int? id)
     {
-        if (id is null) return NotFound();
-        var book = await _context.Book.Include(b => b.Genre).FirstOrDefaultAsync(m => m.ID == id);
-        return book is null ? NotFound() : View(book);
+        if (id == null) return NotFound();
+        var book = await context.Book.Include(b => b.Author).Include(b => b.Genre).FirstOrDefaultAsync(b => b.ID == id);
+        return book == null ? NotFound() : View(book);
     }
-    [HttpPost, ActionName("Delete")]
-    [ValidateAntiForgeryToken]
+
+    [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var book = await _context.Book.FindAsync(id);
-        if (book is not null) { _context.Book.Remove(book); await _context.SaveChangesAsync(); }
+        var book = await context.Book.FindAsync(id); if (book != null) { context.Book.Remove(book); await context.SaveChangesAsync(); }
         return RedirectToAction(nameof(Index));
     }
-    private bool BookExists(int id) => _context.Book.Any(e => e.ID == id);
+
+    private async Task PopulateLists(int? authorId = null, int? genreId = null)
+    {
+        ViewData["AuthorID"] = new SelectList(await context.Author.OrderBy(a => a.LastName).ThenBy(a => a.FirstName).ToListAsync(), "ID", "FullName", authorId);
+        ViewData["GenreID"] = new SelectList(await context.Genre.OrderBy(g => g.Name).ToListAsync(), "ID", "Name", genreId);
+    }
 }
