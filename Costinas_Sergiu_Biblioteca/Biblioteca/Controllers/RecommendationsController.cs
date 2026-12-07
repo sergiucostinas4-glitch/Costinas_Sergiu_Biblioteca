@@ -1,33 +1,19 @@
-using Biblioteca.Data;
 using Biblioteca.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.ML;
+using Biblioteca.Services;
 
 namespace Biblioteca.Controllers;
 
 public class RecommendationsController(
-    LibraryContext db,
-    PredictionEnginePool<BookRating, BookRatingPrediction> pool) : Controller
+    RecommendationService recommendationService) : Controller
 {
     public async Task<IActionResult> Index(int userId = 1)
     {
-        var books = await db.Book.AsNoTracking()
-            .Select(book => new { book.ID, book.Title })
-            .ToListAsync();
-
-        var recommendations = books
-            .Select(book => new Recommendation(book.Title,
-                pool.Predict("BookRecommender", new BookRating
-                {
-                    UserId = userId,
-                    BookId = book.ID
-                }).Score))
-            .Where(item => !float.IsNaN(item.Score))
-            .OrderByDescending(item => item.Score)
-            .Take(5)
+        var results = await recommendationService.RecommendAsync(userId, 5);
+        var recommendations = results
+            .Select(result => new Recommendation(
+                result.BookId, result.Title, result.Score, result.Fallback))
             .ToList();
-
         ViewBag.UserId = userId;
         return View(recommendations);
     }

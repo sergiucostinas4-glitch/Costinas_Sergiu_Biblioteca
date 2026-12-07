@@ -17,7 +17,7 @@ namespace Biblioteca.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "9.0.23")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -167,6 +167,33 @@ namespace Biblioteca.Migrations
                     b.ToTable("Publisher");
                 });
 
+            modelBuilder.Entity("Biblioteca.Models.Rating", b =>
+                {
+                    b.Property<int>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ID"));
+
+                    b.Property<int>("BookID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ReaderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Stars")
+                        .HasColumnType("int");
+
+                    b.HasKey("ID");
+
+                    b.HasIndex("BookID");
+
+                    b.ToTable("Rating");
+                });
+
             modelBuilder.Entity("BookPublisher", b =>
                 {
                     b.Property<int>("BooksID")
@@ -216,6 +243,17 @@ namespace Biblioteca.Migrations
                     b.Navigation("Customer");
                 });
 
+            modelBuilder.Entity("Biblioteca.Models.Rating", b =>
+                {
+                    b.HasOne("Biblioteca.Models.Book", "Book")
+                        .WithMany("Ratings")
+                        .HasForeignKey("BookID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+                });
+
             modelBuilder.Entity("BookPublisher", b =>
                 {
                     b.HasOne("Biblioteca.Models.Book", null)
@@ -239,6 +277,8 @@ namespace Biblioteca.Migrations
             modelBuilder.Entity("Biblioteca.Models.Book", b =>
                 {
                     b.Navigation("Orders");
+
+                    b.Navigation("Ratings");
                 });
 
             modelBuilder.Entity("Biblioteca.Models.Customer", b =>

@@ -17,7 +17,14 @@ else
     <ol>
     @foreach (var recommendation in Model)
     {
-        <li>@recommendation.Title <small class="text-muted">(scor @recommendation.Score.ToString("0.00"))</small></li>
+        <li>
+            @recommendation.Title
+            <small class="text-muted">(scor @recommendation.Score.ToString("0.00"))</small>
+            @if (recommendation.Fallback)
+            {
+                <span class="badge text-bg-secondary">populară</span>
+            }
+        </li>
     }
     </ol>
 }

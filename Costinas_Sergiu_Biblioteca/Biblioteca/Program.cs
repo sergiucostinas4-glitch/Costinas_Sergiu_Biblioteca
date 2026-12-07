@@ -1,5 +1,6 @@
 using Biblioteca.Api;
 using Biblioteca.Data;
+using Biblioteca.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.ML;
@@ -11,6 +12,8 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddGrpc();
+builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddPredictionEnginePool<BookRating, BookRatingPrediction>()
     .FromFile(modelName: "BookRecommender",
         filePath: "MLModels/BookRecommender.zip",
@@ -28,6 +31,8 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<LibraryContext>();
     db.Database.Migrate();
     LibrarySeed.Seed(db);
+    RatingSeed.Seed(db,
+        Path.Combine(app.Environment.ContentRootPath, "SeedData", "book-ratings.csv"));
 }
 
 if (app.Environment.IsDevelopment())
@@ -48,6 +53,7 @@ app.UseAuthorization();
 app.MapStaticAssets();
 app.MapControllers();
 app.MapLibraryApi();
+app.MapGrpcService<RecommenderGrpcService>();
 
 app.MapPost("/api/v2/books/{id:int}/pitch", async (
     int id, LibraryContext db, IChatClient ai) =>

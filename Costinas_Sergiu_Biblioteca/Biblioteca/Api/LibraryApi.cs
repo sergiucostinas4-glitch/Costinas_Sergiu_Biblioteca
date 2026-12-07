@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Biblioteca.Data;
 using Biblioteca.Models;
+using Biblioteca.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Biblioteca.Api;
@@ -108,5 +109,20 @@ public static class LibraryApi
             await db.SaveChangesAsync();
             return Results.NoContent();
         }).WithName("DeleteBook");
+
+        var readers = app.MapGroup("/api/v2/readers").WithTags("Readers - Minimal API");
+        readers.MapGet("/{readerId:int}/recommendations", async Task<IResult> (
+            int readerId, int? top, RecommendationService recommendationService,
+            CancellationToken cancellationToken) =>
+        {
+            if (readerId <= 0)
+                return Results.BadRequest(new { error = "reader_id trebuie să fie un număr pozitiv." });
+            if (top > 20)
+                return Results.BadRequest(new { error = "top poate fi cel mult 20." });
+
+            var recommendations = await recommendationService.RecommendAsync(
+                readerId, top ?? 5, cancellationToken);
+            return Results.Ok(recommendations);
+        }).WithName("GetReaderRecommendations");
     }
 }

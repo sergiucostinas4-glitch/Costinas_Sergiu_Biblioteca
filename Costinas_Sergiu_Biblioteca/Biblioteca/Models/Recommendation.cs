@@ -1,3 +1,3 @@
 namespace Biblioteca.Models;
 
-public record Recommendation(string Title, float Score);
+public record Recommendation(int BookId, string Title, float Score, bool Fallback);
