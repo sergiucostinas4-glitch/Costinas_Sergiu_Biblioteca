@@ -1,0 +1,84 @@
+@host = http://localhost:5191
+@createdBookId = 41
+
+###
+GET {{host}}/api/v2/books
+Accept: application/json
+
+###
+GET {{host}}/api/v2/books?genre=SF
+Accept: application/json
+
+###
+GET {{host}}/api/v2/books?genre=SF&page=2
+Accept: application/json
+
+###
+GET {{host}}/api/v2/books/3
+Accept: application/json
+
+###
+GET {{host}}/api/v2/books/999
+Accept: application/json
+
+###
+POST {{host}}/api/v2/books
+Content-Type: application/json
+
+{ "title": "Carte de test", "price": 25 }
+
+###
+POST {{host}}/api/v2/books
+Content-Type: application/json
+
+{ "title": "Carte de test", "price": 25 }
+
+###
+PATCH {{host}}/api/v2/books/{{createdBookId}}
+Content-Type: application/json
+
+{ "price": 30 }
+
+###
+DELETE {{host}}/api/v2/books/{{createdBookId}}
+
+###
+DELETE {{host}}/api/v2/books/{{createdBookId}}
+
+###
+POST {{host}}/api/v2/books
+Content-Type: application/json
+
+{ "title": "", "price": -5 }
+
+###
+POST {{host}}/api/v2/books
+Content-Type: application/json
+
+{ "title": "Carte corectă", "price": -5 }
+
+###
+PATCH {{host}}/api/v2/books/3
+Content-Type: application/json
+
+{ "price": 0 }
+
+###
+GET {{host}}/api/books?genre=SF
+Accept: application/json
+
+###
+GET {{host}}/api/books/3
+Accept: application/json
+
+###
+POST {{host}}/api/v2/books/3/pitch
+Accept: application/json
+
+###
+POST {{host}}/api/v2/books/37/pitch
+Accept: application/json
+
+###
+GET {{host}}/api/v2/ask?q=Ce%20c%C4%83r%C8%9Bi%20de%20Liviu%20Rebreanu%20ave%C8%9Bi%20%C3%AEn%20bibliotec%C4%83%20%C8%99i%20sunt%20disponibile%3F
+Accept: text/plain
