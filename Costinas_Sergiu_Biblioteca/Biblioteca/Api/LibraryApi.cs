@@ -9,12 +9,12 @@ namespace Biblioteca.Api;
 public record BookDto(int Id, string Title, string? Author, string? Genre, decimal Price);
 
 public record NewBookDto(
-    [Required, StringLength(200)] string Title,
-    [Range(1.0, 10000.0)] decimal Price,
+    [property: Required, StringLength(200)] string Title,
+    [property: Range(1.0, 10000.0)] decimal Price,
     int? AuthorID,
     int? GenreID);
 
-public record PriceDto([Range(1.0, 10000.0)] decimal Price);
+public record PriceDto([property: Range(1.0, 10000.0)] decimal Price);
 
 public static class LibraryApi
 {
@@ -60,6 +60,10 @@ public static class LibraryApi
 
         books.MapPost("/", async (NewBookDto input, LibraryContext db) =>
         {
+            var errors = DataAnnotationsValidation.Validate(input);
+            if (errors.Count > 0)
+                return Results.ValidationProblem(errors);
+
             var book = new Book
             {
                 Title = input.Title,
@@ -73,10 +77,16 @@ public static class LibraryApi
 
             return Results.Created($"/api/v2/books/{book.ID}",
                 new BookDto(book.ID, book.Title, null, null, book.Price));
-        }).WithName("CreateBook");
+        })
+        .ProducesValidationProblem()
+        .WithName("CreateBook");
 
         books.MapPatch("/{id:int}", async (int id, PriceDto input, LibraryContext db) =>
         {
+            var errors = DataAnnotationsValidation.Validate(input);
+            if (errors.Count > 0)
+                return Results.ValidationProblem(errors);
+
             var book = await db.Book.FindAsync(id);
             if (book is null)
                 return Results.NotFound();
@@ -84,7 +94,9 @@ public static class LibraryApi
             book.Price = input.Price;
             await db.SaveChangesAsync();
             return Results.NoContent();
-        }).WithName("UpdateBookPrice");
+        })
+        .ProducesValidationProblem()
+        .WithName("UpdateBookPrice");
 
         books.MapDelete("/{id:int}", async (int id, LibraryContext db) =>
         {

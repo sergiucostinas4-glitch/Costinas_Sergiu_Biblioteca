@@ -11,7 +11,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<LibraryContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("LibraryContext")));
-builder.Services.AddValidation();
 builder.Services.AddOpenApi();
 builder.Services.AddChatClient(
     new OllamaApiClient(new Uri("http://localhost:11434"), "llama3.2"));
