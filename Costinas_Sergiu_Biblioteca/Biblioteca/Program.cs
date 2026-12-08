@@ -8,11 +8,15 @@ using Biblioteca.Models;
 using OllamaSharp;
 using OllamaSharp.Models;
 using Scalar.AspNetCore;
+using ModelContextProtocol.Server;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddGrpc();
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
 builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddPredictionEnginePool<BookRating, BookRatingPrediction>()
     .FromFile(modelName: "BookRecommender",
@@ -54,6 +58,7 @@ app.MapStaticAssets();
 app.MapControllers();
 app.MapLibraryApi();
 app.MapGrpcService<RecommenderGrpcService>();
+app.MapMcp("/mcp");
 
 app.MapPost("/api/v2/books/{id:int}/pitch", async (
     int id, LibraryContext db, IChatClient ai) =>
