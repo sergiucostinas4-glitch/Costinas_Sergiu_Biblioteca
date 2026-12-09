@@ -1,11 +1,11 @@
-// Biblioteca.Embeddings 
+// Biblioteca.Embeddings
 using CommunityToolkit.VectorData.InMemory;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.VectorData;
 using OllamaSharp;
 
 const string OllamaUri = "http://localhost:11434";
-const string Model = "embeddinggemma";                  
+const string Model = "embeddinggemma";
 
 IEmbeddingGenerator<string, Embedding<float>> gen = new OllamaApiClient(new Uri(OllamaUri), Model);
 
@@ -17,7 +17,7 @@ switch (Console.ReadLine())
     default: await Cautare(); break;
 }
 
-//  1.cum arata un embedding 
+//  1.cum arata un embedding
 async Task Vector()
 {
     while (true)
@@ -73,7 +73,7 @@ static double Cosinus(ReadOnlySpan<float> a, ReadOnlySpan<float> b)
     return dot / (Math.Sqrt(na) * Math.Sqrt(nb));
 }
 
-// 3.cautare după sens in catalog 
+// 3.cautare după sens in catalog
 async Task Cautare()
 {
     var store = new InMemoryVectorStore(new() { EmbeddingGenerator = gen });
