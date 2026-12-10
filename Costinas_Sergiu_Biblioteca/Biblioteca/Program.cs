@@ -30,6 +30,8 @@ builder.Services.AddDbContext<LibraryContext>(options =>
 builder.Services.AddOpenApi();
 builder.Services.AddChatClient(
     new OllamaApiClient(new Uri("http://localhost:11434"), "llama3.2"));
+builder.Services.AddKeyedSingleton<IChatClient>("ollama",
+    new OllamaApiClient(new Uri("http://localhost:11434"), "llama3.2"));
 
 var app = builder.Build();
 

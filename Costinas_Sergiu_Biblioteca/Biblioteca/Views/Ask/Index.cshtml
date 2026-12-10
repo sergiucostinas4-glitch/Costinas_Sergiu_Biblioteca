@@ -1,0 +1,45 @@
+@model Biblioteca.Models.AskViewModel
+@{
+    ViewData["Title"] = "Întreabă regulamentul";
+}
+
+<h1>Întreabă regulamentul</h1>
+<p>Răspunsurile sunt generate pe baza fragmentelor găsite în regulamentul Bibliotecii.</p>
+
+<form asp-action="Index" method="post" class="mb-4">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="Question" class="form-label"></label>
+        <textarea asp-for="Question" class="form-control" rows="3" required></textarea>
+        <span asp-validation-for="Question" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Întreabă</button>
+</form>
+
+@if (Model.Answer is not null)
+{
+    <section class="mb-4" aria-live="polite">
+        <h2 class="h4">Răspuns</h2>
+        <p class="border rounded p-3">@Model.Answer</p>
+        <p class="text-muted">Timp de răspuns: @Model.Milliseconds ms</p>
+    </section>
+}
+
+@if (Model.Sources.Count > 0)
+{
+    <section>
+        <h2 class="h4">Surse folosite</h2>
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead><tr><th>Fragment</th><th>Secțiune</th><th>Scor</th><th>Text</th></tr></thead>
+                <tbody>
+                @for (var i = 0; i < Model.Sources.Count; i++)
+                {
+                    var source = Model.Sources[i];
+                    <tr><td>[@(i + 1)]</td><td>@source.Title</td><td>@source.Score.ToString("0.000")</td><td>@source.Text</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
