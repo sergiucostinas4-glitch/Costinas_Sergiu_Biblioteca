@@ -24,6 +24,42 @@ public class DocumentIndex
 
     public int Count { get; private set; }
 
+    // Indexează sau reindexează o singură carte după ID.
+    public async Task IndexBookAsync(LibraryContext db, int bookId, CancellationToken ct = default)
+    {
+        var book = await db.Book.AsNoTracking()
+            .Where(x => x.ID == bookId)
+            .Select(x => new
+            {
+                x.ID,
+                x.Title,
+                x.Description,
+                Author = x.Author == null ? "" : x.Author.FirstName + " " + x.Author.LastName,
+                Genre = x.Genre == null ? "" : x.Genre.Name
+            })
+            .FirstOrDefaultAsync(ct);
+
+        if (book is null || string.IsNullOrWhiteSpace(book.Description))
+        {
+            await RemoveBookAsync(bookId, ct);
+            return;
+        }
+
+        var text = $"{book.Title}, de {book.Author} ({book.Genre}). {book.Description}";
+        await _collection.UpsertAsync(new DocumentChunk
+        {
+            Id = $"carte-{book.ID}",
+            Source = "carte",
+            Title = $"{book.Title} (ID {book.ID})",
+            Text = text,
+            Embedding = text
+        }, ct);
+    }
+
+    // Scoate cartea din index.
+    public Task RemoveBookAsync(int bookId, CancellationToken ct = default)
+        => _collection.DeleteAsync($"carte-{bookId}", ct);
+
     public async Task BuildAsync(LibraryContext db, string regulamentPath, CancellationToken ct = default)
     {
         await _collection.EnsureCollectionExistsAsync(ct);

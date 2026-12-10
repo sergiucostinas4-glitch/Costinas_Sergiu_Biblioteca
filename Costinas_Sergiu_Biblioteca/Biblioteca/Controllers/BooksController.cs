@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Biblioteca.Controllers;
 
-public class BooksController(LibraryContext context, ILogger<BooksController> logger) : Controller
+public class BooksController(LibraryContext context, DocumentIndex index, ILogger<BooksController> logger) : Controller
 {
     private const int PageSize = 8; // A3: 8 cărți pe pagină
 
@@ -118,7 +118,13 @@ public class BooksController(LibraryContext context, ILogger<BooksController> lo
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Title,Year,Price,Description,AuthorID,GenreID")] Book book)
     {
-        if (ModelState.IsValid) { context.Add(book); await context.SaveChangesAsync(); return RedirectToAction(nameof(Index)); }
+        if (ModelState.IsValid)
+        {
+            context.Add(book);
+            await context.SaveChangesAsync();
+            await index.IndexBookAsync(context, book.ID);
+            return RedirectToAction(nameof(Index));
+        }
         await PopulateLists(book.AuthorID, book.GenreID); return View(book);
     }
 
@@ -161,7 +167,9 @@ public class BooksController(LibraryContext context, ILogger<BooksController> lo
             book.Description = vm.Description;
         book.AuthorID = vm.AuthorID;
         book.GenreID = vm.GenreID;
-        await context.SaveChangesAsync(); return RedirectToAction(nameof(Index));
+        await context.SaveChangesAsync();
+        await index.IndexBookAsync(context, book.ID);
+        return RedirectToAction(nameof(Index));
     }
 
     public async Task<IActionResult> Delete(int? id)
@@ -174,7 +182,13 @@ public class BooksController(LibraryContext context, ILogger<BooksController> lo
     [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var book = await context.Book.FindAsync(id); if (book != null) { context.Book.Remove(book); await context.SaveChangesAsync(); }
+        var book = await context.Book.FindAsync(id);
+        if (book != null)
+        {
+            context.Book.Remove(book);
+            await context.SaveChangesAsync();
+            await index.RemoveBookAsync(id);
+        }
         return RedirectToAction(nameof(Index));
     }
 
