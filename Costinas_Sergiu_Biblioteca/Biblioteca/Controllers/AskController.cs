@@ -8,6 +8,8 @@ namespace Biblioteca.Controllers;
 public class AskController(DocumentIndex index,
     [FromKeyedServices("ollama")] IChatClient chat) : Controller
 {
+    private const double MinScore = 0.45;
+
     [HttpGet]
     public IActionResult Index() => View(new AskViewModel());
 
@@ -18,6 +20,15 @@ public class AskController(DocumentIndex index,
 
         var sw = Stopwatch.StartNew();
         vm.Sources = await index.SearchAsync(vm.Question, 3, "regulament", ct);
+        vm.Sources = vm.Sources.Where(source => source.Score >= MinScore).ToList();
+        if (vm.Sources.Count == 0)
+        {
+            vm.Answer = "Regulamentul nu precizează. Întrebați personalul bibliotecii.";
+            sw.Stop();
+            vm.Milliseconds = sw.ElapsedMilliseconds;
+            return View(vm);
+        }
+
         var fragments = string.Join("\n\n",
             vm.Sources.Select((source, i) => $"[{i + 1}] {source.Title}\n{source.Text}"));
 
